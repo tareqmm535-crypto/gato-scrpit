@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طارق سكربت | Tareq Scripts - Roblox Lua Scripts</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            font-family: 'Tajawal', sans-serif;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        body {
+            background: #0a0a0f;
+            overflow-x: hidden;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #00f5ff 0%, #b026ff 50%, #ff006e 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .script-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .script-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 30px 60px -15px rgba(0, 245, 255, 0.3);
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .code-block {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 1px solid rgba(0, 245, 255, 0.2);
+        }
+        .loading-skeleton {
+            background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.1) 50%, rgba(255,255,255,0.05) 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .verified-badge {
+            background: linear-gradient(135deg, #00d4ff, #0099cc);
+        }
+        .patched-badge {
+            background: linear-gradient(135deg, #ff006e, #ff4d4d);
+        }
+        .key-badge {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+        }
+        .scroll-indicator {
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+        .search-highlight {
+            background: rgba(0, 245, 255, 0.3);
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="text-white">
+
+    <!-- Three.js Background -->
+    <div id="canvas-container"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-card border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-20">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.reload()">
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/30">
+                        <i data-lucide="box" class="w-7 h-7 text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold gradient-text">طارق سكربت</h1>
+                        <p class="text-xs text-gray-400">Powered by ScriptBlox</p>
+                    </div>
+                </div>
+                
+                <div class="hidden md:flex items-center gap-8">
+                    <button onclick="loadScripts('fetch')" class="nav-btn text-cyan-400 font-medium hover:text-cyan-300 transition-colors">الرئيسية</button>
+                    <button onclick="loadScripts('trending')" class="nav-btn text-gray-300 hover:text-cyan-400 transition-colors font-medium">الرائج</button>
+                    <button onclick="loadScripts('latest')" class="nav-btn text-gray-300 hover:text-cyan-400 transition-colors font-medium">الأحدث</button>
+                    <button onclick="showExecutors()" class="nav-btn text-gray-300 hover:text-cyan-400 transition-colors font-medium">المفسرات</button>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <a href="https://scriptblox.com/upload" target="_blank" class="hidden md:flex items-center gap-2 px-6 py-2.5 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 transition-all shadow-lg shadow-cyan-500/25 font-bold">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        رفع سكربت
+                    </a>
+                    <button class="md:hidden" onclick="toggleMobileMenu()">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden glass-card border-t border-white/10">
+            <div class="px-4 py-4 space-y-3">
+                <button onclick="loadScripts('fetch')" class="block w-full text-right py-2 text-cyan-400">الرئيسية</button>
+                <button onclick="loadScripts('trending')" class="block w-full text-right py-2 text-gray-300">الرائج</button>
+                <button onclick="loadScripts('latest')" class="block w-full text-right py-2 text-gray-300">الأحدث</button>
+                <button onclick="showExecutors()" class="block w-full text-right py-2 text-gray-300">المفسرات</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="relative min-h-[60vh] flex items-center justify-center pt-32 pb-20 overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-b from-transparent via-purple-900/10 to-transparent"></div>
+        
+        <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center w-full">
+            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6 border border-cyan-500/30">
+                <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                <span class="text-sm text-gray-300" id="stats-text">جاري التحميل...</span>
+            </div>
+
+            <h1 class="text-4xl md:text-6xl lg:text-7xl font-black mb-6 leading-tight">
+                <span class="block text-white mb-2">اكتشف أفضل</span>
+                <span class="gradient-text">سكربتات Roblox</span>
+            </h1>
+
+            <p class="text-lg md:text-xl text-gray-400 mb-10 max-w-2xl mx-auto">
+                منصة طارق سكربت تجلب لك آلاف السكربتات من ScriptBlox. ابحث عن سكربتات Lua جاهزة للاستخدام في ألعابك المفضلة.
+            </p>
+
+            <!-- Search Bar -->
+            <div class="max-w-3xl mx-auto relative">
+                <div class="relative group">
+                    <div class="absolute -inset-1 bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
+                    <div class="relative flex items-center bg-gray-900/90 rounded-2xl border border-white/10 p-2">
+                        <i data-lucide="search" class="w-6 h-6 text-gray-400 mr-4"></i>
+                        <input type="text" 
+                               id="search-input"
+                               placeholder="ابحث عن سكربت (مثال: Blox Fruits, Admin, Fly...)" 
+                               class="w-full bg-transparent text-white text-lg placeholder-gray-500 outline-none px-4 py-3"
+                               onkeypress="handleSearch(event)">
+                        <button onclick="performSearch()" class="px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 transition-all font-bold shadow-lg">
+                            بحث
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Quick Filters -->
+                <div class="flex flex-wrap justify-center gap-2 mt-4">
+                    <button onclick="searchByTag('Blox Fruits')" class="px-4 py-1.5 rounded-full bg-red-500/10 hover:bg-red-500/20 text-red-400 text-sm transition-colors border border-red-500/20">Blox Fruits</button>
+                    <button onclick="searchByTag('Admin')" class="px-4 py-1.5 rounded-full bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 text-sm transition-colors border border-blue-500/20">Admin</button>
+                    <button onclick="searchByTag('Fly')" class="px-4 py-1.5 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 text-sm transition-colors border border-cyan-500/20">Fly</button>
+                    <button onclick="searchByTag('ESP')" class="px-4 py-1.5 rounded-full bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 text-sm transition-colors border border-purple-500/20">ESP</button>
+                    <button onclick="searchByTag('Auto Farm')" class="px-4 py-1.5 rounded-full bg-green-500/10 hover:bg-green-500/20 text-green-400 text-sm transition-colors border border-green-500/20">Auto Farm</button>
+                    <button onclick="searchByTag('Universal')" class="px-4 py-1.5 rounded-full bg-yellow-500/10 hover:bg-yellow-500/20 text-yellow-400 text-sm transition-colors border border-yellow-500/20">Universal</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Scripts Grid -->
+    <section class="py-10 relative min-h-[600px]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            
+            <!-- Section Header -->
+            <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-bold mb-2" id="section-title">
+                        <span class="gradient-text">أحدث السكربتات</span>
+                    </h2>
+                    <p class="text-gray-400" id="section-desc">سكربتات Lua جاهزة للاستخدام في Roblox</p>
+                </div>
+                
+                <!-- Filters -->
+                <div class="flex gap-2 flex-wrap justify-center">
+                    <button onclick="filterScripts('all')" class="filter-btn active px-4 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/50 text-sm font-bold transition-all">الكل</button>
+                    <button onclick="filterScripts('verified')" class="filter-btn px-4 py-2 rounded-lg bg-white/5 text-gray-400 hover:bg-white/10 border border-white/10 text-sm transition-all">موثق</button>
+                    <button onclick="filterScripts('unpatched')" class="filter-btn px-4 py-2 rounded-lg bg-white/5 text-gray-400 hover:bg-white/10 border border-white/10 text-sm transition-all">يعمل</button>
+                    <button onclick="filterScripts('universal')" class="filter-btn px-4 py-2 rounded-lg bg-white/5 text-gray-400 hover:bg-white/10 border border-white/10 text-sm transition-all">عالمي</button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading-state" class="hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="glass-card rounded-2xl overflow-hidden h-96 loading-skeleton"></div>
+                    <div class="glass-card rounded-2xl overflow-hidden h-96 loading-skeleton"></div>
+                    <div class="glass-card rounded-2xl overflow-hidden h-96 loading-skeleton"></div>
+                    <div class="glass-card rounded-2xl overflow-hidden h-96 loading-skeleton"></div>
+                    <div class="glass-card rounded-2xl overflow-hidden h-96 loading-skeleton"></div>
+                    <div class="glass-card rounded-2xl overflow-hidden h-96 loading-skeleton"></div>
+                </div>
+            </div>
+
+            <!-- Scripts Grid -->
+            <div id="scripts-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Scripts will be loaded here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden text-center py-20">
+                <i data-lucide="search-x" class="w-20 h-20 text-gray-600 mx-auto mb-4"></i>
+                <h3 class="text-2xl font-bold text-gray-400 mb-2">لا توجد نتائج</h3>
+                <p class="text-gray-500">جرب البحث بكلمات مختلفة</p>
+            </div>
+
+            <!-- Pagination -->
+            <div id="pagination" class="mt-12 flex justify-center gap-2 hidden">
+                <button onclick="changePage(-1)" class="px-4 py-2 rounded-lg glass-card border border-white/10 hover:border-cyan-500/50 text-gray-300 hover:text-cyan-400 transition-all">
+                    <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                </button>
+                <span id="page-indicator" class="px-4 py-2 rounded-lg glass-card border border-white/10 text-cyan-400 font-bold">1</span>
+                <button onclick="changePage(1)" class="px-4 py-2 rounded-lg glass-card border border-white/10 hover:border-cyan-500/50 text-gray-300 hover:text-cyan-400 transition-all">
+                    <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Script Detail Modal -->
+    <div id="script-modal" class="fixed inset-0 z-50 hidden modal-overlay overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass-card rounded-3xl max-w-4xl w-full max-h-[90vh] overflow-y-auto border border-cyan-500/30 shadow-2xl shadow-cyan-500/20">
+                <div class="p-6 md:p-8">
+                    <!-- Modal Header -->
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-3 mb-2 flex-wrap">
+                                <h2 id="modal-title" class="text-3xl font-bold text-white">عنوان السكربت</h2>
+                                <span id="modal-verified" class="hidden px-3 py-1 rounded-full verified-badge text-white text-xs font-bold">موثق</span>
+                                <span id="modal-patched" class="hidden px-3 py-1 rounded-full patched-badge text-white text-xs font-bold">معطل</span>
+                                <span id="modal-key" class="hidden px-3 py-1 rounded-full key-badge text-black text-xs font-bold">يحتاج مفتاح</span>
+                            </div>
+                            <p id="modal-game" class="text-gray-400 text-lg">لعبة: ...</p>
+                        </div>
+                        <button onclick="closeModal()" class="p-2 rounded-full hover:bg-white/10 transition-colors">
+                            <i data-lucide="x" class="w-6 h-6 text-gray-400"></i>
+                        </button>
+                    </div>
+
+                    <!-- Game Image -->
+                    <div class="relative rounded-2xl overflow-hidden mb-6 bg-gray-800">
+                        <img id="modal-image" src="" alt="Game" class="w-full h-64 object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-gray-900 via-transparent to-transparent"></div>
+                        <div class="absolute bottom-4 right-4 flex gap-2">
+                            <span id="modal-views" class="px-3 py-1 rounded-full bg-black/50 backdrop-blur text-white text-sm flex items-center gap-1">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                                <span>0</span>
+                            </span>
+                            <span id="modal-type" class="px-3 py-1 rounded-full bg-cyan-500/20 backdrop-blur text-cyan-400 text-sm border border-cyan-500/30">Lua</span>
+                        </div>
+                    </div>
+
+                    <!-- Script Code -->
+                    <div class="mb-6">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-lg font-bold text-gray-300">السكربت</h3>
+                            <button onclick="copyScript()" class="px-4 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors flex items-center gap-2 text-sm font-bold border border-cyan-500/30">
+                                <i data-lucide="copy" class="w-4 h-4"></i>
+                                نسخ السكربت
+                            </button>
+                        </div>
+                        <div class="relative">
+                            <pre class="code-block rounded-xl p-4 overflow-x-auto font-mono text-sm text-gray-300 max-h-64 overflow-y-auto" id="modal-script">جاري تحميل السكربت...</pre>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex flex-wrap gap-3">
+                        <a id="modal-scriptblox-link" href="#" target="_blank" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 transition-all font-bold text-center shadow-lg shadow-cyan-500/25">
+                            فتح في ScriptBlox
+                        </a>
+                        <button onclick="reportScript()" class="px-6 py-3 rounded-xl bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors border border-red-500/30 font-bold">
+                            إبلاغ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Executors Modal -->
+    <div id="executors-modal" class="fixed inset-0 z-50 hidden modal-overlay overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass-card rounded-3xl max-w-4xl w-full border border-purple-500/30 shadow-2xl shadow-purple-500/20">
+                <div class="p-6 md:p-8">
+                    <div class="flex justify-between items-center mb-8">
+                        <div>
+                            <h2 class="text-3xl font-bold gradient-text mb-2">أفضل مفسرات Roblox</h2>
+                            <p class="text-gray-400">اختر الأداة المناسبة لتشغيل سكربتاتك</p>
+                        </div>
+                        <button onclick="closeExecutors()" class="p-2 rounded-full hover:bg-white/10 transition-colors">
+                            <i data-lucide="x" class="w-6 h-6 text-gray-400"></i>
+                        </button>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-6">
+                        <div class="glass-card rounded-2xl p-6 border border-red-500/20 hover:border-red-500/50 transition-all">
+                            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center mb-4 shadow-lg shadow-red-500/20">
+                                <i data-lucide="flame" class="w-8 h-8 text-white"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Synapse X</h3>
+                            <p class="text-gray-400 text-sm mb-4">أقوى مفسر سكربتات مع دعم كامل للـ LuaU</p>
+                            <span class="text-yellow-400 font-bold">$20 - شراء</span>
+                        </div>
+
+                        <div class="glass-card rounded-2xl p-6 border border-purple-500/20 hover:border-purple-500/50 transition-all">
+                            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center mb-4 shadow-lg shadow-purple-500/20">
+                                <i data-lucide="zap" class="w-8 h-8 text-white"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Krnl</h3>
+                            <p class="text-gray-400 text-sm mb-4">مفسر مجاني قوي مع دعم معظم السكربتات</p>
+                            <span class="text-green-400 font-bold">مجاني</span>
+                        </div>
+
+                        <div class="glass-card rounded-2xl p-6 border border-blue-500/20 hover:border-blue-500/50 transition-all">
+                            <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center mb-4 shadow-lg shadow-blue-500/20">
+                                <i data-lucide="sparkles" class="w-8 h-8 text-white"></i>
+                            </div>
+                            <h3 class="text-xl font-bold text-white mb-2">Fluxus</h3>
+                            <p class="text-gray-400 text-sm mb-4">مفسر سريع ومستقر للأندرويد والويندوز</p>
+                            <span class="text-green-400 font-bold">مجاني</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 bg-black/50 backdrop-blur-xl mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center">
+                        <i data-lucide="box" class="w-6 h-6 text-white"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold gradient-text">طارق سكربت</h3>
+                        <p class="text-xs text-gray-500">Tareq Scripts - Roblox Lua Scripts</p>
+                    </div>
+                </div>
+                
+                <div class="flex gap-6 text-gray-400 text-sm">
+                    <span>Powered by <a href="https://scriptblox.com" target="_blank" class="text-cyan-400 hover:underline">ScriptBlox.com</a></span>
+                    <span>•</span>
+                    <span>للاستخدام التعليمي فقط</span>
+                </div>
+
+                <div class="flex gap-4">
+                    <a href="https://discord.gg/scriptblox" target="_blank" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-indigo-500/20 hover:text-indigo-400 transition-all">
+                        <i data-lucide="message-circle" class="w-5 h-5"></i>
+                    </a>
+                    <a href="https://github.com" target="_blank" class="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center hover:bg-gray-500/20 hover:text-gray-400 transition-all">
+                        <i data-lucide="github" class="w-5 h-5"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="border-t border-white/10 mt-8 pt-8 text-center text-gray-600 text-sm">
+                <p>© 2026 طارق سكربت. جميع الحقوق محفوظة. هذا الموقع يستخدم API ScriptBlox غير رسمي.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Global State
+        let currentScripts = [];
+        let currentPage = 1;
+        let currentFilter = 'all';
+        let currentSearch = '';
+        let currentEndpoint = 'fetch';
+
+        // API Configuration
+        const API_BASE = 'https://scriptblox.com/api';
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadScripts('fetch');
+            updateStats();
+            initThreeJS();
+        });
+
+        // Load Scripts from API
+        async function loadScripts(endpoint = 'fetch', query = '') {
+            currentEndpoint = endpoint;
+            showLoading(true);
+            
+            try {
+                let url = `${API_BASE}/script/${endpoint}`;
+                
+                if (query) {
+                    url = `${API_BASE}/script/search?q=${encodeURIComponent(query)}`;
+                }
+                
+                // Add parameters
+                const params = new URLSearchParams();
+                params.append('page', currentPage);
+                params.append('max', '18');
+                
+                if (endpoint === 'latest') {
+                    params.append('sortBy', 'createdAt');
+                    params.append('order', 'desc');
+                }
+                
+                url += '?' + params.toString();
+                
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.result && data.result.scripts) {
+                    currentScripts = data.result.scripts;
+                    renderScripts(currentScripts);
+                    updatePagination(data.result.max > 18);
+                } else {
+                    showEmpty(true);
+                }
+                
+                // Update section title
+                updateSectionTitle(endpoint, query);
+                
+            } catch (error) {
+                console.error('Error loading scripts:', error);
+                showError();
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Render Scripts Grid
+        function renderScripts(scripts) {
+            const grid = document.getElementById('scripts-grid');
+            grid.innerHTML = '';
+            
+            if (scripts.length === 0) {
+                showEmpty(true);
+                return;
+            }
+            
+            showEmpty(false);
+            
+            scripts.forEach((script, index) => {
+                const card = createScriptCard(script, index);
+                grid.appendChild(card);
+            });
+            
+            // Re-initialize icons for new content
+            lucide.createIcons();
+            
+            // Animate cards
+            gsap.from('.script-card', {
+                y: 50,
+                opacity: 0,
+                duration: 0.5,
+                stagger: 0.1,
+                ease: 'power3.out'
+            });
+        }
+
+        // Create Script Card HTML
+        function createScriptCard(script, index) {
+            const div = document.createElement('div');
+            div.className = 'script-card glass-card rounded-2xl overflow-hidden cursor-pointer';
+            div.onclick = () => openScriptModal(script);
+            
+            const isPatched = script.isPatched;
+            const isVerified = script.verified;
+            const hasKey = script.key;
+            const isUniversal = script.isUniversal;
+            
+            // Format date
+            const date = new Date(script.createdAt).toLocaleDateString('ar-SA', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+            
+            div.innerHTML = `
+                <div class="h-48 bg-gray-800 relative overflow-hidden">
+                    <img src="${script.image || script.game?.imageUrl || 'https://via.placeholder.com/400x300/1a1a2e/00f5ff?text=No+Image'}" 
+                         alt="${script.title}" 
+                         class="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+                         onerror="this.src='https://via.placeholder.com/400x300/1a1a2e/00f5ff?text=No+Image'">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent"></div>
+                    
+                    <!-- Badges -->
+                    <div class="absolute top-3 right-3 flex flex-col gap-2">
+                        ${isVerified ? '<span class="px-2 py-1 rounded-md verified-badge text-white text-xs font-bold flex items-center gap-1"><i data-lucide="check-circle" class="w-3 h-3"></i> موثق</span>' : ''}
+                        ${isPatched ? '<span class="px-2 py-1 rounded-md patched-badge text-white text-xs font-bold">معطل</span>' : ''}
+                        ${hasKey ? '<span class="px-2 py-1 rounded-md key-badge text-black text-xs font-bold flex items-center gap-1"><i data-lucide="key" class="w-3 h-3"></i> مفتاح</span>' : ''}
+                        ${isUniversal ? '<span class="px-2 py-1 rounded-md bg-purple-500 text-white text-xs font-bold">عالمي</span>' : ''}
+                    </div>
+                    
+                    <div class="absolute bottom-3 right-3 left-3">
+                        <h3 class="text-lg font-bold text-white mb-1 line-clamp-1">${escapeHtml(script.title)}</h3>
+                        <p class="text-gray-300 text-sm line-clamp-1">${escapeHtml(script.game?.name || 'عام')}</p>
+                    </div>
+                </div>
+                
+                <div class="p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2 text-gray-400 text-sm">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                            <span>${formatNumber(script.views)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-gray-400 text-sm">
+                            <i data-lucide="calendar" class="w-4 h-4"></i>
+                            <span>${date}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="code-block rounded-lg p-3 mb-3 font-mono text-xs text-gray-400 overflow-hidden">
+                        <span class="text-purple-400">loadstring</span>(<span class="text-green-400">game</span>:<span class="text-blue-400">HttpGet</span>(<span class="text-yellow-400">"https://scriptblox.com/..."</span>))()
+                    </div>
+                    
+                    <button class="w-full py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 transition-all font-bold text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="code" class="w-4 h-4"></i>
+                        عرض السكربت
+                    </button>
+                </div>
+            `;
+            
+            return div;
+        }
+
+        // Open Script Modal
+        async function openScriptModal(script) {
+            const modal = document.getElementById('script-modal');
+            const title = document.getElementById('modal-title');
+            const game = document.getElementById('modal-game');
+            const image = document.getElementById('modal-image');
+            const views = document.getElementById('modal-views');
+            const scriptContent = document.getElementById('modal-script');
+            const link = document.getElementById('modal-scriptblox-link');
+            
+            // Set content
+            title.textContent = script.title;
+            game.textContent = `لعبة: ${script.game?.name || 'عام'}`;
+            image.src = script.image || script.game?.imageUrl || 'https://via.placeholder.com/800x400/1a1a2e/00f5ff?text=No+Image';
+            views.querySelector('span').textContent = formatNumber(script.views);
+            link.href = `https://scriptblox.com/script/${script.slug}`;
+            
+            // Badges
+            document.getElementById('modal-verified').classList.toggle('hidden', !script.verified);
+            document.getElementById('modal-patched').classList.toggle('hidden', !script.isPatched);
+            document.getElementById('modal-key').classList.toggle('hidden', !script.key);
+            
+            // Show modal
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            
+            // Fetch script content
+            scriptContent.textContent = 'جاري تحميل السكربت...';
+            try {
+                const response = await fetch(`${API_BASE}/script/${script.slug}`);
+                const data = await response.json();
+                if (data.result && data.result.script) {
+                    scriptContent.textContent = data.result.script.script || 'لا يوجد كود متاح';
+                } else {
+                    scriptContent.textContent = 'تعذر تحميل السكربت';
+                }
+            } catch (error) {
+                scriptContent.textContent = 'خطأ في تحميل السكربت';
+            }
+            
+            lucide.createIcons();
+        }
+
+        // Close Modal
+        function closeModal() {
+            document.getElementById('script-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Copy Script
+        function copyScript() {
+            const scriptText = document.getElementById('modal-script').textContent;
+            navigator.clipboard.writeText(scriptText).then(() => {
+                const btn = event.target.closest('button');
+                const original = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> تم النسخ!';
+                btn.classList.remove('from-cyan-500', 'to-blue-600');
+                btn.classList.add('from-green-500', 'to-emerald-600');
+                lucide.createIcons();
+                
+                setTimeout(() => {
+                    btn.innerHTML = original;
+                    btn.classList.add('from-cyan-500', 'to-blue-600');
+                    btn.classList.remove('from-green-500', 'to-emerald-600');
+                    lucide.createIcons();
+                }, 2000);
+            });
+        }
+
+        // Search Functions
+        function handleSearch(event) {
+            if (event.key === 'Enter') {
+                performSearch();
+            }
+        }
+
+        function performSearch() {
+            const input = document.getElementById('search-input');
+            const query = input.value.trim();
+            if (query) {
+                currentSearch = query;
+                currentPage = 1;
+                loadScripts('search', query);
+            }
+        }
+
+        function searchByTag(tag) {
+            document.getElementById('search-input').value = tag;
+            performSearch();
+        }
+
+        // Filter Functions
+        function filterScripts(type) {
+            currentFilter = type;
+            
+            // Update buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-cyan-500/20', 'text-cyan-400', 'border-cyan-500/50');
+                btn.classList.add('bg-white/5', 'text-gray-400', 'border-white/10');
+            });
+            event.target.classList.remove('bg-white/5', 'text-gray-400', 'border-white/10');
+            event.target.classList.add('active', 'bg-cyan-500/20', 'text-cyan-400', 'border-cyan-500/50');
+            
+            // Apply filter
+            let filtered = currentScripts;
+            if (type === 'verified') {
+                filtered = currentScripts.filter(s => s.verified);
+            } else if (type === 'unpatched') {
+                filtered = currentScripts.filter(s => !s.isPatched);
+            } else if (type === 'universal') {
+                filtered = currentScripts.filter(s => s.isUniversal);
+            }
+            
+            renderScripts(filtered);
+        }
+
+        // Pagination
+        function changePage(direction) {
+            currentPage += direction;
+            if (currentPage < 1) currentPage = 1;
+            loadScripts(currentEndpoint, currentSearch);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updatePagination(hasMore) {
+            const pagination = document.getElementById('pagination');
+            const indicator = document.getElementById('page-indicator');
+            
+            if (currentScripts.length === 0) {
+                pagination.classList.add('hidden');
+                return;
+            }
+            
+            pagination.classList.remove('hidden');
+            indicator.textContent = currentPage;
+            
+            // Disable/enable buttons based on page
+            const prevBtn = pagination.querySelector('button:first-child');
+            const nextBtn = pagination.querySelector('button:last-child');
+            
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.style.opacity = currentPage === 1 ? '0.5' : '1';
+            
+            nextBtn.disabled = !hasMore;
+            nextBtn.style.opacity = !hasMore ? '0.5' : '1';
+        }
+
+        // UI Helpers
+        function showLoading(show) {
+            document.getElementById('loading-state').classList.toggle('hidden', !show);
+            document.getElementById('scripts-grid').classList.toggle('hidden', show);
+        }
+
+        function showEmpty(show) {
+            document.getElementById('empty-state').classList.toggle('hidden', !show);
+            document.getElementById('scripts-grid').classList.toggle('hidden', show);
+            document.getElementById('pagination').classList.add('hidden');
+        }
+
+        function showError() {
+            const grid = document.getElementById('scripts-grid');
+            grid.innerHTML = `
+                <div class="col-span-full text-center py-20">
+                    <i data-lucide="alert-circle" class="w-16 h-16 text-red-500 mx-auto mb-4"></i>
+                    <h3 class="text-xl font-bold text-gray-400 mb-2">خطأ في الاتصال</h3>
+                    <p class="text-gray-500 mb-4">تعذر الاتصال بـ ScriptBlox API</p>
+                    <button onclick="loadScripts(currentEndpoint)" class="px-6 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 transition-colors border border-cyan-500/30">
+                        إعادة المحاولة
+                    </button>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function updateSectionTitle(endpoint, query) {
+            const title = document.getElementById('section-title');
+            const desc = document.getElementById('section-desc');
+            
+            if (query) {
+                title.innerHTML = `<span class="gradient-text">نتائج البحث: "${escapeHtml(query)}"</span>`;
+                desc.textContent = `تم العثور على ${currentScripts.length} سكربت`;
+            } else if (endpoint === 'trending') {
+                title.innerHTML = `<span class="gradient-text">السكربتات الرائجة</span>`;
+                desc.textContent = 'الأكثر زيارة هذا الأسبوع';
+            } else if (endpoint === 'latest') {
+                title.innerHTML = `<span class="gradient-text">أحدث السكربتات</span>`;
+                desc.textContent = 'تم رفعها مؤخراً';
+            } else {
+                title.innerHTML = `<span class="gradient-text">أحدث السكربتات</span>`;
+                desc.textContent = 'سكربتات Lua جاهزة للاستخدام في Roblox';
+            }
+        }
+
+        async function updateStats() {
+            try {
+                const response = await fetch(`${API_BASE}/script/fetch?max=1`);
+                const data = await response.json();
+                if (data.result) {
+                    document.getElementById('stats-text').textContent = `+${data.result.max || 'آلاف'} سكربت متاح`;
+                }
+            } catch (e) {
+                document.getElementById('stats-text').textContent = 'آلاف السكربتات المتاحة';
+            }
+        }
+
+        // Executors Modal
+        function showExecutors() {
+            document.getElementById('executors-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            lucide.createIcons();
+        }
+
+        function closeExecutors() {
+            document.getElementById('executors-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto';
+        }
+
+        // Mobile Menu
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Utilities
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function reportScript() {
+            alert('تم إرسال البلاغ! شكراً لمساعدتك في الحفاظ على جودة السكربتات.');
+        }
+
+        // Three.js Background
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Create particles
+            const particlesGeometry = new THREE.BufferGeometry();
+            const particlesCount = 600;
+            const posArray = new Float32Array(particlesCount * 3);
+            const colorsArray = new Float32Array(particlesCount * 3);
+
+            for(let i = 0; i < particlesCount * 3; i += 3) {
+                posArray[i] = (Math.random() - 0.5) * 50;
+                posArray[i+1] = (Math.random() - 0.5) * 50;
+                posArray[i+2] = (Math.random() - 0.5) * 50;
+                
+                colorsArray[i] = 0 + Math.random() * 0.5;
+                colorsArray[i+1] = 0.8 + Math.random() * 0.2;
+                colorsArray[i+2] = 1;
+            }
+
+            particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorsArray, 3));
+
+            const particlesMaterial = new THREE.PointsMaterial({
+                size: 0.08,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            });
+
+            const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+            scene.add(particlesMesh);
+
+            camera.position.z = 30;
+
+            let mouseX = 0;
+            let mouseY = 0;
+            document.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+                mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+            });
+
+            const animate = () => {
+                requestAnimationFrame(animate);
+                particlesMesh.rotation.x += 0.0003;
+                particlesMesh.rotation.y += 0.0005;
+                particlesMesh.rotation.x += mouseY * 0.0005;
+                particlesMesh.rotation.y += mouseX * 0.0005;
+                renderer.render(scene, camera);
+            };
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // Close modals on outside click
+        window.onclick = function(event) {
+            const scriptModal = document.getElementById('script-modal');
+            const executorsModal = document.getElementById('executors-modal');
+            if (event.target === scriptModal) closeModal();
+            if (event.target === executorsModal) closeExecutors();
+        }
+    </script>
+</body>
+</html>
